@@ -31,6 +31,32 @@ GREEN = (20,202,20)
 
 # Initialize Pygame
 pygame.init()
+
+# Safe loaders: return placeholder surfaces/silent sounds when asset files are missing
+_orig_image_load = pygame.image.load
+def _safe_image_load(filename):
+    try:
+        return _orig_image_load(filename)
+    except Exception:
+        surf = pygame.Surface((64, 64), pygame.SRCALPHA)
+        col = abs(hash(str(filename))) % 0xFFFFFF
+        surf.fill(((col >> 16) & 0xFF, (col >> 8) & 0xFF, col & 0xFF, 200))
+        return surf
+pygame.image.load = _safe_image_load
+
+class _SilentSound:
+    def play(self, *a, **kw): pass
+    def stop(self): pass
+    def set_volume(self, v): pass
+
+_orig_Sound = pygame.mixer.Sound
+def _safe_Sound(arg):
+    try:
+        return _orig_Sound(arg)
+    except Exception:
+        return _SilentSound()
+pygame.mixer.Sound = _safe_Sound
+
 # Set the height and width of the screen
 screen_width = 1000
 screen_height = 800
